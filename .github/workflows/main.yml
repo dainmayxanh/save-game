@@ -1,0 +1,27 @@
+name: build-exe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download rclone
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://downloads.rclone.org/rclone-current-windows-amd64.zip -OutFile rclone.zip
+          Expand-Archive rclone.zip -DestinationPath rclone_tmp
+          Copy-Item (Get-ChildItem rclone_tmp -Recurse -Filter rclone.exe | Select-Object -First 1).FullName rclone.exe
+      - name: Build exe
+        run: |
+          pip install pyinstaller
+          pyinstaller --onefile --name dusklight_sync --add-binary "rclone.exe;." dusklight_sync.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dusklight_sync_windows
+          path: dist/dusklight_sync.exe
